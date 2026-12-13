@@ -15,3 +15,20 @@ jobs:
       - run: dotnet build RetakeV4.sln -c Release --nologo
       - run: dotnet test RetakeV4.sln -c Release --nologo --no-build
       - run: dotnet test tests/RetakeV4.Domain.Tests -c Release --nologo -p:CollectCoverage=true -p:Include="[RetakeV4.Domain]*" -p:Threshold=80 -p:ThresholdType=line
+
+      - name: Verify release packaging
+        shell: pwsh
+        run: |
+          ./scripts/package-release.ps1 -Version "0.0.0-ci"
+          $expected = @(
+              "RetakeV4-0.0.0-ci.zip",
+              "RetakeV4-0.0.0-ci-no-configs.zip",
+              "RetakeV4-0.0.0-ci-portable.zip",
+              "RetakeV4-0.0.0-ci-portable-no-configs.zip",
+              "RetakeV4-0.0.0-ci-configcheck.zip"
+          )
+          foreach ($name in $expected) {
+              if (!(Test-Path "artifacts/release/$name")) {
+                  throw "Missing release archive: $name"
+              }
+          }
