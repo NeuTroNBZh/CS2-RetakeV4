@@ -378,3 +378,29 @@ To report a bug, open an [issue](https://github.com/NeuTroNBZh/CS2-RetakeV4/issu
 Released under the [MIT License](LICENSE): you may use, modify and redistribute the plugin freely, keeping the copyright notice.
 
 Made by [NeuTroNBZh](https://github.com/NeuTroNBZh).
+
+## Release package compatibility
+
+RetakeV4 provides two plugin package variants:
+
+| Package | Compatibility |
+| --- | --- |
+| `RetakeV4-VERSION.zip` | Linux x64, ReadyToRun optimized |
+| `RetakeV4-VERSION-no-configs.zip` | Linux x64 update |
+| `RetakeV4-VERSION-portable.zip` | Windows and Linux, portable AnyCPU |
+| `RetakeV4-VERSION-portable-no-configs.zip` | Windows and Linux update |
+
+Windows dedicated servers should use the portable packages.
+Linux servers can continue using the existing ReadyToRun packages
+to retain the reduced first-round JIT overhead.
+
+The no-configs packages are intended for updating existing installations
+without replacing plugin JSON configuration files.
+
+To build a portable development package:
+
+    ./scripts/package-dev.ps1 -Configuration Release -Portable
+
+To generate all release package variants:
+
+    ./scripts/package-release.ps1 -Version "4.10.0"
