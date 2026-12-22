@@ -49,6 +49,16 @@ public sealed class SqlitePreferenceRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task Upsert_OverAnExistingRow_OnlyWritesTheChangedFields()
+    {
+        var repository = await Repository();
+        await repository.UpsertAsync(Preference(Alice, TeamSide.T, "Mid", "weapon_mac10", awp: true), CancellationToken.None);
+        var stale = new LoadoutPreference("weapon_galilar", "weapon_glock", false);
+        await repository.UpsertAsync(new StoredPreference(new PreferenceKey(Alice, TeamSide.T, "Mid"), stale, PreferenceFields.Primary), CancellationToken.None);
+        Assert.Equal(new LoadoutPreference("weapon_galilar", "weapon_deagle", true), Assert.Single(await repository.LoadAsync(Alice, CancellationToken.None)).Preference);
+    }
+
+    [Fact]
     public async Task Load_OnlyReturnsTheRequestedPlayer()
     {
         var repository = await Repository();

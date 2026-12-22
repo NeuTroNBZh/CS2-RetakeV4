@@ -9,7 +9,7 @@ public sealed class NoOpPreferenceRepository : IPreferenceRepository
     public Task<IReadOnlyList<StoredPreference>> LoadAsync(ulong steamId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<StoredPreference>>(Array.Empty<StoredPreference>());
 
-    public Task UpsertAsync(StoredPreference preference, CancellationToken ct) => Task.CompletedTask;
+    public Task<bool> UpsertAsync(StoredPreference preference, CancellationToken ct) => Task.FromResult(true);
 
     public Task ImportAsync(IReadOnlyList<StoredPreference> preferences, CancellationToken ct) => Task.CompletedTask;
 

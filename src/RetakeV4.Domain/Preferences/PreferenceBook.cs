@@ -9,7 +9,19 @@ public sealed record PreferenceKey(ulong SteamId, TeamSide Team, string RoundTyp
     public const string AnyRoundType = "*";
 }
 
-public sealed record StoredPreference(PreferenceKey Key, LoadoutPreference Preference);
+[Flags]
+public enum PreferenceFields
+{
+    None = 0,
+    Primary = 1,
+    Secondary = 2,
+    AwpOptIn = 4,
+    All = Primary | Secondary | AwpOptIn,
+}
+
+// Fields: what the player changed. Only those columns are written over an existing row, so that a choice made meanwhile
+// on the web panel is not replaced by the older value in memory.
+public sealed record StoredPreference(PreferenceKey Key, LoadoutPreference Preference, PreferenceFields Fields = PreferenceFields.All);
 
 public sealed record PreferenceBook(
     ImmutableDictionary<PreferenceKey, LoadoutPreference> Entries,
@@ -72,7 +84,8 @@ public sealed record PreferenceBook(
     {
         var key = new PreferenceKey(steamId, team, roundType);
         var current = Entries.GetValueOrDefault(key) ?? Nothing;
-        var change = new StoredPreference(key, slot == WeaponSlot.Primary ? current with { Primary = weapon } : current with { Secondary = weapon });
+        var change = new StoredPreference(key, slot == WeaponSlot.Primary ? current with { Primary = weapon } : current with { Secondary = weapon },
+            slot == WeaponSlot.Primary ? PreferenceFields.Primary : PreferenceFields.Secondary);
         return (With(change), change);
     }
 
@@ -97,7 +110,7 @@ public sealed record PreferenceBook(
     {
         var key = new PreferenceKey(steamId, side, PreferenceKey.AnyRoundType);
         var optIn = !IsAwpVolunteer(steamId, side);
-        var change = new StoredPreference(key, (Entries.GetValueOrDefault(key) ?? Nothing) with { AwpOptIn = optIn });
+        var change = new StoredPreference(key, (Entries.GetValueOrDefault(key) ?? Nothing) with { AwpOptIn = optIn }, PreferenceFields.AwpOptIn);
         return (With(change), new[] { change }, optIn);
     }
 
@@ -107,7 +120,7 @@ public sealed record PreferenceBook(
         var optIn = !IsAwpVolunteer(steamId);
         var changes = BothSides
             .Select(side => new PreferenceKey(steamId, side, PreferenceKey.AnyRoundType))
-            .Select(key => new StoredPreference(key, (Entries.GetValueOrDefault(key) ?? Nothing) with { AwpOptIn = optIn }))
+            .Select(key => new StoredPreference(key, (Entries.GetValueOrDefault(key) ?? Nothing) with { AwpOptIn = optIn }, PreferenceFields.AwpOptIn))
             .ToList();
         return (changes.Aggregate(this, (book, change) => book.With(change)), changes, optIn);
     }

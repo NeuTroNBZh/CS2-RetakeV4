@@ -14,7 +14,8 @@ public interface IPreferenceRepository
     // Players without rows are absent. Null only when the store is unavailable.
     Task<IReadOnlyDictionary<ulong, string>?> StampsAsync(IReadOnlyCollection<ulong> steamIds, CancellationToken ct);
 
-    Task UpsertAsync(StoredPreference preference, CancellationToken ct);
+    // False when the store is unavailable: the caller keeps the write and retries later.
+    Task<bool> UpsertAsync(StoredPreference preference, CancellationToken ct);
 
     Task ImportAsync(IReadOnlyList<StoredPreference> preferences, CancellationToken ct);
 

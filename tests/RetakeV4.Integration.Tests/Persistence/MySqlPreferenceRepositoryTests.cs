@@ -28,6 +28,22 @@ public class MySqlPreferenceRepositoryTests
     }
 
     [Fact]
+    public async Task Upsert_OverAnExistingRow_OnlyWritesTheChangedFields_WhenAMySqlServerIsConfigured()
+    {
+        if (string.IsNullOrWhiteSpace(ConnectionString))
+        {
+            return;
+        }
+        var repository = new MySqlPreferenceRepository(ConnectionString);
+        await repository.InitializeAsync(CancellationToken.None);
+        var key = new PreferenceKey((ulong)Random.Shared.NextInt64(1, long.MaxValue), TeamSide.T, "Mid");
+        await repository.UpsertAsync(new StoredPreference(key, new LoadoutPreference("weapon_mac10", "weapon_deagle", true)), CancellationToken.None);
+        var stale = new LoadoutPreference("weapon_galilar", "weapon_glock", false);
+        await repository.UpsertAsync(new StoredPreference(key, stale, PreferenceFields.Primary), CancellationToken.None);
+        Assert.Equal(new LoadoutPreference("weapon_galilar", "weapon_deagle", true), Assert.Single(await repository.LoadAsync(key.SteamId, CancellationToken.None)).Preference);
+    }
+
+    [Fact]
     public void Constructor_RejectsBlankConnectionString() =>
         Assert.Throws<ArgumentException>(() => new MySqlPreferenceRepository(" "));
 

@@ -68,6 +68,20 @@ public class ResilientPreferenceStoreTests
     }
 
     [Fact]
+    public async Task FailuresOfTheSameIncident_ExtendTheBackoffOnce()
+    {
+        _inner.LoadGate = new TaskCompletionSource();
+        var store = Store();
+        var loads = Enumerable.Range(1, 10).Select(i => store.LoadAsync((ulong)i, CancellationToken.None)).ToList();
+        _inner.Fail = true;
+        _inner.LoadGate.SetResult();
+        await Task.WhenAll(loads);
+        Assert.Single(_logger.Entries);
+        _now = _now.AddSeconds(5);
+        Assert.True(store.IsAvailable);
+    }
+
+    [Fact]
     public async Task Import_PropagatesFailures()
     {
         _inner.Fail = true;
@@ -146,5 +160,31 @@ public class ResilientPreferenceStoreTests
         Assert.Equal("s1", (await store.StampsAsync(new ulong[] { 1 }, CancellationToken.None))![1]);
         await store.PublishCatalogAsync(new PublishedCatalog("default", 1, "{}"), CancellationToken.None);
         Assert.Single(_inner.Published);
+    }
+
+    [Fact]
+    public async Task Upsert_TellsWhetherTheWriteMustBeRetried()
+    {
+        var store = Store();
+        Assert.True(await store.UpsertAsync(Preference(1), CancellationToken.None));
+        _inner.Fail = true;
+        Assert.False(await store.UpsertAsync(Preference(1), CancellationToken.None));
+        Assert.False(await store.UpsertAsync(Preference(1), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RefusedWrite_IsDropped_WithoutDeclaringTheDatabaseDown()
+    {
+        _inner.FailUpsertFor = _ => true;
+        _inner.UpsertError = new RefusedWriteException();
+        var store = Store();
+        Assert.True(await store.UpsertAsync(Preference(1), CancellationToken.None));
+        Assert.True(store.IsAvailable);
+        Assert.Single(_logger.Entries);
+    }
+
+    private sealed class RefusedWriteException : System.Data.Common.DbException
+    {
+        public override string? SqlState => "22001";
     }
 }

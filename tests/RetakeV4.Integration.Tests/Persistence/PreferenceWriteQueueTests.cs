@@ -46,4 +46,44 @@ public class PreferenceWriteQueueTests
         await queue.DisposeAsync();
         Assert.Equal(new ulong[] { 1, 2 }, written);
     }
+
+    [Fact]
+    public async Task WritesDuringAnOutage_AreSavedWhenTheStoreIsBack_WithTheLatestChoiceOnly()
+    {
+        var repository = new FakePreferenceRepository { Unavailable = true };
+        var queue = new PreferenceWriteQueue(repository, new ListLogger(), TimeSpan.FromMilliseconds(10));
+        var written = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        queue.Enqueue(Preference(1, "weapon_mac10"), () => written.Enqueue("mac10"));
+        queue.Enqueue(Preference(1, "weapon_galilar"), () => written.Enqueue("galilar"));
+        await Task.Delay(100);
+        Assert.Empty(written);
+        repository.Unavailable = false;
+        Assert.True(SpinWait.SpinUntil(() => written.Count == 2, TimeSpan.FromSeconds(5)));
+        await queue.DisposeAsync();
+        Assert.Equal("weapon_galilar", repository.Upserts[^1].Preference.Primary);
+    }
+
+    [Fact]
+    public async Task WaitingWritesOfTheSameKey_KeepEveryChangedField()
+    {
+        var repository = new FakePreferenceRepository { Unavailable = true };
+        var queue = new PreferenceWriteQueue(repository, new ListLogger(), TimeSpan.FromMilliseconds(10));
+        var key = new PreferenceKey(1, TeamSide.T, "Mid");
+        queue.Enqueue(new StoredPreference(key, new LoadoutPreference("weapon_ak47", null, false), PreferenceFields.Primary));
+        queue.Enqueue(new StoredPreference(key, new LoadoutPreference("weapon_ak47", "weapon_tec9", false), PreferenceFields.Secondary));
+        await Task.Delay(100);
+        repository.Unavailable = false;
+        await queue.DisposeAsync();
+        Assert.Equal(PreferenceFields.Primary | PreferenceFields.Secondary, Assert.Single(repository.Upserts).Fields);
+    }
+
+    [Fact]
+    public async Task StoppingDuringAnOutage_ReportsTheLostWrites()
+    {
+        var logger = new ListLogger();
+        var queue = new PreferenceWriteQueue(new FakePreferenceRepository { Unavailable = true }, logger);
+        queue.Enqueue(Preference(1, "weapon_mac10"));
+        await queue.DisposeAsync();
+        Assert.Single(logger.Entries);
+    }
 }

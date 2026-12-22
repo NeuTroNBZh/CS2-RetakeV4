@@ -274,7 +274,7 @@ Player choices are stored in a database set in `allocation.json` → `Database`:
 | `MySql` | Shared database (several servers, [web panel](#web-panel)). Set `MySqlConnectionString`, for example `Server=127.0.0.1;Port=3306;Database=retakev4;User ID=retake;Password=...`. Tables are created automatically. |
 | `None` | Nothing saved (default weapons on every connection). |
 
-The database is never queried on the game thread: a slow or unavailable database does not make the server lag. During an outage, players keep their choices in memory and the plugin retries on its own.
+The database is never queried on the game thread: a slow or unavailable database does not make the server lag. During an outage, players keep their choices in memory and the plugin saves them once the database is back (choices still waiting are lost if the server stops first).
 
 ---
 
