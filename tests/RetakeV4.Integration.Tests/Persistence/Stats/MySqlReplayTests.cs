@@ -28,7 +28,7 @@ public class MySqlReplayTests
         return value is DBNull ? null : value;
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task BestKeepsTheStrongest_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -39,7 +39,7 @@ public class MySqlReplayTests
         await ReplayScenarios.BestKeepsTheStrongest(repository, key, Scalar);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task HighlightsAndSavedReplaceTheOldest_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -49,7 +49,7 @@ public class MySqlReplayTests
         await ReplayScenarios.HighlightsAndSavedReplaceTheOldest((await Repository()).Repository, Scalar);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task SharedReplay_StaysWhileOwned_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -59,7 +59,7 @@ public class MySqlReplayTests
         await ReplayScenarios.SharedReplayStaysWhileOwned((await Repository()).Repository, Scalar);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task TwoServers_KeepTheCap_Concurrently_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -71,7 +71,7 @@ public class MySqlReplayTests
 
     // Two players sharing one round evict it at once from two connections: no ownerless replay, no deadlock nor
     // duplicate-key error.
-    [Fact]
+    [MySqlFact]
     public async Task SharedRound_EvictedConcurrently_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -81,7 +81,7 @@ public class MySqlReplayTests
         await ReplayScenarios.SharedRoundEvictedConcurrently((await Repository()).Repository, (await Repository()).Repository, Scalar);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task SeveralClaims_InOneCall_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -91,7 +91,7 @@ public class MySqlReplayTests
         await ReplayScenarios.SeveralClaimsInOneCall((await Repository()).Repository, Scalar);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task FailedWrite_RollsBack_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -101,7 +101,7 @@ public class MySqlReplayTests
         await ReplayScenarios.FailedWrite_RollsBack((await Repository()).Repository, Scalar);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task LongFrames_RoundTrip_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -111,7 +111,7 @@ public class MySqlReplayTests
         await ReplayScenarios.LongFramesRoundTrip((await Repository()).Repository, Scalar);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task UnknownPlayersAndNoClaims_StoreNothing_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))

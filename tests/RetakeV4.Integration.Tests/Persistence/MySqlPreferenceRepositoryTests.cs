@@ -9,7 +9,7 @@ public class MySqlPreferenceRepositoryTests
 {
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("RETAKEV4_MYSQL_TEST");
 
-    [Fact]
+    [MySqlFact]
     public async Task RoundTrip_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -31,7 +31,7 @@ public class MySqlPreferenceRepositoryTests
     public void Constructor_RejectsBlankConnectionString() =>
         Assert.Throws<ArgumentException>(() => new MySqlPreferenceRepository(" "));
 
-    [Fact]
+    [MySqlFact]
     public async Task StampsSnapshotAndCatalog_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
