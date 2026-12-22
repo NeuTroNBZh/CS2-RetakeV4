@@ -10,7 +10,7 @@ public class MySqlStatsRepositoryTests
 {
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("RETAKEV4_MYSQL_TEST");
 
-    [Fact]
+    [MySqlFact]
     public async Task RoundTrip_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -38,7 +38,7 @@ public class MySqlStatsRepositoryTests
     }
 
     // Several servers starting together on one database: the migration lock and the replayable ALTERs keep it safe.
-    [Fact]
+    [MySqlFact]
     public async Task ConcurrentInitialize_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -51,7 +51,7 @@ public class MySqlStatsRepositoryTests
         await Task.WhenAll(repositories.Select(r => Task.Run(() => r.InitializeAsync(CancellationToken.None))));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task ServerLastSeen_OnlyMovesForward_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -80,7 +80,7 @@ public class MySqlStatsRepositoryTests
         return Convert.ToDateTime(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task Movement_RoundTrip_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -113,7 +113,7 @@ public class MySqlStatsRepositoryTests
     }
 
     // Movement off (StatsRules.Movement = null): the 13 round columns stay NULL, the 16 counters stay 0, rounds still count.
-    [Fact]
+    [MySqlFact]
     public async Task MovementOff_RoundTrip_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -143,7 +143,7 @@ public class MySqlStatsRepositoryTests
         Assert.Equal(1L, await Count($"SELECT rounds FROM stats_player_totals WHERE steam_id = {ids[0]} AND scope = 'all'"));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task SpecialKills_RoundTrip_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))

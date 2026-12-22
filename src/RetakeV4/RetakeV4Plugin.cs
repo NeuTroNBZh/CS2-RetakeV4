@@ -27,7 +27,7 @@ public sealed class RetakeV4Plugin : BasePlugin
     private IDisposable? _roundResetSubscription;
 
     public override string ModuleName => "RetakeV4";
-    public override string ModuleVersion => "4.11.0";
+    public override string ModuleVersion => typeof(RetakeV4Plugin).Assembly.GetName().Version?.ToString(3) ?? "unknown";
     public override string ModuleAuthor => "NeuTroNBZh";
     public override string ModuleDescription => "Modular CS2 retake plugin";
 

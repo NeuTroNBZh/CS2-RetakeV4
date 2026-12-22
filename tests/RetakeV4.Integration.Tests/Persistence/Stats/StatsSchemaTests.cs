@@ -185,7 +185,7 @@ public sealed class StatsSchemaTests : IDisposable
         Assert.Equal(steamId, StatsDialect.MySql.ReadSteam(StatsDialect.MySql.SteamParam(steamId)));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task MySqlViews_MatchTheContract_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(MySqlConnectionString))
@@ -298,7 +298,7 @@ public sealed class StatsSchemaTests : IDisposable
         Assert.Equal(StatsCounters.AllColumns, scopes.Skip(3).Take(StatsCounters.AllColumns.Count));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task MySqlMigrations_ReappliedFromVersionZero_Succeed_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(MySqlConnectionString))

@@ -9,7 +9,7 @@ public class MySqlMigratorTests
 
     // Several servers starting together on one database migrate concurrently. MySQL commits DDL implicitly, so the
     // migration transaction alone cannot protect the version row.
-    [Fact]
+    [MySqlFact]
     public async Task ConcurrentMigrations_OnAFreshDatabase_AllSucceed_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
@@ -46,7 +46,7 @@ public class MySqlMigratorTests
         }
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task AddColumn_IsReplayable_WhenAMySqlServerIsConfigured()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))

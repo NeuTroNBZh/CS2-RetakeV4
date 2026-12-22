@@ -7,6 +7,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: retakev4_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-retries 30
+    env:
+      # Without it the MySQL tests are skipped.
+      RETAKEV4_MYSQL_TEST: Server=127.0.0.1;Port=3306;Database=retakev4_test;User ID=root;Password=
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

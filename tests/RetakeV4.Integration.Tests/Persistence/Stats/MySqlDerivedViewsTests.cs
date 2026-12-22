@@ -23,7 +23,7 @@ public class MySqlDerivedViewsTests
         return connection;
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task SideBalance_WhenAMySqlServerIsConfigured()
     {
         await using var connection = await Migrated();
@@ -34,7 +34,7 @@ public class MySqlDerivedViewsTests
         await DerivedViewScenarios.SideBalance(new ViewSeed(connection, StatsDialect.MySql));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task RetakeOdds_WhenAMySqlServerIsConfigured()
     {
         await using var connection = await Migrated();
@@ -45,7 +45,7 @@ public class MySqlDerivedViewsTests
         await DerivedViewScenarios.RetakeOdds(new ViewSeed(connection, StatsDialect.MySql));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task WeaponMeta_WhenAMySqlServerIsConfigured()
     {
         await using var connection = await Migrated();
@@ -56,7 +56,7 @@ public class MySqlDerivedViewsTests
         await DerivedViewScenarios.WeaponMeta(new ViewSeed(connection, StatsDialect.MySql), freshDatabase: false);
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task Rivals_WhenAMySqlServerIsConfigured()
     {
         await using var connection = await Migrated();
@@ -67,7 +67,7 @@ public class MySqlDerivedViewsTests
         await DerivedViewScenarios.Rivals(new ViewSeed(connection, StatsDialect.MySql));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task Duos_WhenAMySqlServerIsConfigured()
     {
         await using var connection = await Migrated();
@@ -78,7 +78,7 @@ public class MySqlDerivedViewsTests
         await DerivedViewScenarios.Duos(new ViewSeed(connection, StatsDialect.MySql));
     }
 
-    [Fact]
+    [MySqlFact]
     public async Task ServerActivity_WhenAMySqlServerIsConfigured()
     {
         await using var connection = await Migrated();
