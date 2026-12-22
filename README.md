@@ -84,7 +84,8 @@ It is a full rewrite of CS2RetakeV3: every feature is a module that can be turne
 
 ## Updating and migrating from V3
 
-- **Updating**: replace `plugins/RetakeV4/` with the content of the `no-configs` archive and restart. Your configs are kept; new options take their default value.
+- **Updating**: extract the `no-configs` archive over the existing files and restart. Do not delete `plugins/RetakeV4/` first: `data/` holds the SQLite database (preferences and stats). Your configs are kept; new options take their default value.
+- **Spawns edited in game with 4.11.0 or older** were saved in `plugins/RetakeV4/spawns/`, which every update overwrites. Before updating, copy the maps you edited to `configs/plugins/RetakeV4/spawns/`: that folder takes priority over the shipped spawns and is never overwritten.
 - **From CS2RetakeV3**: follow [docs/MIGRATION-V3.md](docs/MIGRATION-V3.md) (French). In short, V3 spawns are read as they are, settings map one to one, and players' weapon preferences are imported with `css_retake_import_v3 <path to cs2retake.db>`.
 
 ---
@@ -132,7 +133,7 @@ Admin commands need the `@retakev4/admin` permission (`@retakev4/root` for the V
 
 1. Type `!retake edit`. Noclip is enabled and every spawn of the map is shown, coloured by team and site.
 2. Use the editor menu (or the commands above) to add, delete or teleport. The nearest spawn is highlighted.
-3. **Save** writes `plugins/RetakeV4/spawns/<map>.json` and keeps the previous file as `.bak`. **Discard** reloads the last saved version.
+3. **Save** writes `configs/plugins/RetakeV4/spawns/<map>.json` (kept across updates, used instead of the shipped spawns) and keeps the previous file as `.bak`. Delete that file to go back to the shipped spawns. **Discard** reloads the last saved version.
 
 A T spawn marked *plant* can carry the bomb; AutoPlant needs at least one per site.
 
@@ -154,7 +155,7 @@ With [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin) installed, a
 
 ## Map vote
 
-The MapVote module rotates maps. The maps on offer are every map with Retake spawns (`plugins/RetakeV4/spawns/<map>.json`) that the server knows, except the current map and `ExcludedMaps`. A map added with the spawn editor joins the vote on its own.
+The MapVote module rotates maps. The maps on offer are every map with Retake spawns (shipped in `plugins/RetakeV4/spawns/`, or saved in `configs/plugins/RetakeV4/spawns/`) that the server knows, except the current map and `ExcludedMaps`. A map added with the spawn editor joins the vote on its own.
 
 - **End of match**: when `TriggerRoundsBeforeEnd` rounds are left before `mp_maxrounds` (3 by default), a vote opens in the chat for every player, spectators included, for `VoteSeconds`. `!mapvote` reopens the menu to change one's vote. The most voted map wins; a tie, or no vote at all, is settled by a random draw. When the match ends, the map changes after `ChangeDelaySeconds`.
 - **`!rtv`**: once `RtvPercentage` % of the players typed it (at least `RtvMinPlayers` players, after `RtvMinRounds` rounds), a vote opens immediately and the map changes at the end of the round.

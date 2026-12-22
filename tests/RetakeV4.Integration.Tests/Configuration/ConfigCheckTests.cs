@@ -50,6 +50,15 @@ public class ConfigCheckTests : IDisposable
     }
 
     [Fact]
+    public void BrokenSpawnFileNextToTheConfigs_IsReportedWithoutArgument()
+    {
+        var spawns = Directory.CreateDirectory(Path.Combine(_dir.Path, "spawns")).FullName;
+        File.WriteAllText(Path.Combine(spawns, "de_test.json"), "{ broken");
+        Assert.Single(ConfigCheck.Run(_dir.Path, null, PluginLang), p => p.Contains("de_test", StringComparison.Ordinal));
+        Assert.Single(ConfigCheck.Run(_dir.Path, spawns, PluginLang), p => p.Contains("de_test", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void SameMapTwiceInAnnouncements_IsReported_WithoutCrashing()
     {
         File.WriteAllText(_dir.File("announcements.json"),

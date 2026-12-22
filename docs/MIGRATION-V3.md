@@ -3,7 +3,7 @@
 ## Étapes
 1. Arrêter le serveur et **retirer** `addons/counterstrikesharp/plugins/CS2Retake/` : V3 et V4 ne cohabitent pas.
 2. Installer RetakeV4 (voir le README).
-3. **Spawns** : copier vos fichiers `CS2Retake/spawns/<map>.json` dans `plugins/RetakeV4/spawns/` (les 11 maps officielles sont déjà fournies). Le format V3 est lu tel quel ; la première sauvegarde depuis l'éditeur écrit le format V4 et garde une copie `<map>.json.v3.bak`.
+3. **Spawns** : copier vos fichiers `CS2Retake/spawns/<map>.json` dans `configs/plugins/RetakeV4/spawns/` (les 11 maps officielles sont déjà fournies). Le format V3 est lu tel quel ; la première sauvegarde depuis l'éditeur écrit le format V4 et garde une copie `<map>.json.v3.bak`.
 4. **Préférences d'armes** : avec le serveur démarré, `css_retake_import_v3 <chemin>/CS2Retake/data/CommandAllocator/cs2retake.db` (console serveur ou admin `@retakev4/root`). Base SQLite V3 uniquement.
 5. **Permissions** : remplacer `@cs2retake/admin` par `@retakev4/admin` dans `admins.json` ou dans CS2-SimpleAdmin.
 6. **Commandes** : `css_retakeXxx` devient `css_retake_xxx` (tableau ci-dessous).

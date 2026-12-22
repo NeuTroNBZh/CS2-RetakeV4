@@ -49,7 +49,17 @@ public static class ConfigCheck
             Directory.Delete(copy, true);
         }
         problems.AddRange(LangOverrideLoader.Read(configDirectory, pluginLangDirectory).Problems.Select(p => $"lang/{p}"));
-        if (spawnsDirectory is not null && Directory.Exists(spawnsDirectory))
+        foreach (var directory in new[] { Path.Combine(configDirectory, "spawns"), spawnsDirectory }.OfType<string>().Distinct())
+        {
+            problems.AddRange(CheckSpawns(directory));
+        }
+        return problems;
+    }
+
+    private static IEnumerable<string> CheckSpawns(string spawnsDirectory)
+    {
+        var problems = new List<string>();
+        if (Directory.Exists(spawnsDirectory))
         {
             var store = new SpawnFileStore(spawnsDirectory);
             foreach (var map in Directory.GetFiles(spawnsDirectory, "*.json").Select(Path.GetFileNameWithoutExtension).OfType<string>().Order(StringComparer.Ordinal))

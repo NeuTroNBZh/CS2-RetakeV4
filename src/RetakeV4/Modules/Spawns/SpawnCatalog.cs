@@ -54,7 +54,7 @@ public sealed class SpawnCatalog
         }
         Set = SpawnSet.Loaded(loaded.Spawns);
         FileFound = true;
-        _logger.LogInformation("Loaded {Count} spawns for {Map} (legacy format: {Legacy})", loaded.Spawns.Count, mapName, loaded.IsLegacy);
+        _logger.LogInformation("Loaded {Count} spawns for {Map} (legacy format: {Legacy}, saved on this server: {Custom})", loaded.Spawns.Count, mapName, loaded.IsLegacy, loaded.IsCustom);
     }
 
     public void Replace(SpawnSet set) => Set = set;
