@@ -161,4 +161,30 @@ public class ResilientPreferenceStoreTests
         await store.PublishCatalogAsync(new PublishedCatalog("default", 1, "{}"), CancellationToken.None);
         Assert.Single(_inner.Published);
     }
+
+    [Fact]
+    public async Task Upsert_TellsWhetherTheWriteMustBeRetried()
+    {
+        var store = Store();
+        Assert.True(await store.UpsertAsync(Preference(1), CancellationToken.None));
+        _inner.Fail = true;
+        Assert.False(await store.UpsertAsync(Preference(1), CancellationToken.None));
+        Assert.False(await store.UpsertAsync(Preference(1), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RefusedWrite_IsDropped_WithoutDeclaringTheDatabaseDown()
+    {
+        _inner.FailUpsertFor = _ => true;
+        _inner.UpsertError = new RefusedWriteException();
+        var store = Store();
+        Assert.True(await store.UpsertAsync(Preference(1), CancellationToken.None));
+        Assert.True(store.IsAvailable);
+        Assert.Single(_logger.Entries);
+    }
+
+    private sealed class RefusedWriteException : System.Data.Common.DbException
+    {
+        public override string? SqlState => "22001";
+    }
 }

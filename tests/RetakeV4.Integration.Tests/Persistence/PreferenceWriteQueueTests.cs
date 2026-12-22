@@ -46,4 +46,30 @@ public class PreferenceWriteQueueTests
         await queue.DisposeAsync();
         Assert.Equal(new ulong[] { 1, 2 }, written);
     }
+
+    [Fact]
+    public async Task WritesDuringAnOutage_AreSavedWhenTheStoreIsBack_WithTheLatestChoiceOnly()
+    {
+        var repository = new FakePreferenceRepository { Unavailable = true };
+        var queue = new PreferenceWriteQueue(repository, new ListLogger(), TimeSpan.FromMilliseconds(10));
+        var written = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        queue.Enqueue(Preference(1, "weapon_mac10"), () => written.Enqueue("mac10"));
+        queue.Enqueue(Preference(1, "weapon_galilar"), () => written.Enqueue("galilar"));
+        await Task.Delay(100);
+        Assert.Empty(written);
+        repository.Unavailable = false;
+        Assert.True(SpinWait.SpinUntil(() => written.Count == 2, TimeSpan.FromSeconds(5)));
+        await queue.DisposeAsync();
+        Assert.Equal("weapon_galilar", repository.Upserts[^1].Preference.Primary);
+    }
+
+    [Fact]
+    public async Task StoppingDuringAnOutage_ReportsTheLostWrites()
+    {
+        var logger = new ListLogger();
+        var queue = new PreferenceWriteQueue(new FakePreferenceRepository { Unavailable = true }, logger);
+        queue.Enqueue(Preference(1, "weapon_mac10"));
+        await queue.DisposeAsync();
+        Assert.Single(logger.Entries);
+    }
 }

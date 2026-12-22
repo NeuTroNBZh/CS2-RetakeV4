@@ -142,11 +142,12 @@ public sealed class SqlitePreferenceRepository : IPreferenceRepository
         return result;
     }
 
-    public async Task UpsertAsync(StoredPreference preference, CancellationToken ct)
+    public async Task<bool> UpsertAsync(StoredPreference preference, CancellationToken ct)
     {
         await using var connection = await OpenAsync(ct).ConfigureAwait(false);
         await using var command = CreateUpsert(connection, preference);
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return true;
     }
 
     public async Task ImportAsync(IReadOnlyList<StoredPreference> preferences, CancellationToken ct)

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.Extensions.Logging;
 using RetakeV4.Domain.Preferences;
 
@@ -105,11 +106,11 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         }
     }
 
-    public async Task UpsertAsync(StoredPreference preference, CancellationToken ct)
+    public async Task<bool> UpsertAsync(StoredPreference preference, CancellationToken ct)
     {
         if (!IsAvailable)
         {
-            return;
+            return false;
         }
         var startedAt = _clock();
         try
@@ -117,12 +118,24 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
             await EnsureInitializedAsync(ct).ConfigureAwait(false);
             await _inner.UpsertAsync(preference, ct).ConfigureAwait(false);
             MarkHealthy();
+            return true;
+        }
+        catch (DbException ex) when (IsRefusal(ex))
+        {
+            MarkHealthy();
+            _logger.LogWarning(ex, "Preference of {SteamId} refused by the database and dropped", preference.Key.SteamId);
+            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             MarkFailed(ex, "save", startedAt);
+            return false;
         }
     }
+
+    // SQLSTATE classes 22 (invalid data) and 23 (constraint): the database works, the same write would fail again.
+    private static bool IsRefusal(DbException ex) =>
+        ex.SqlState is { } state && (state.StartsWith("22", StringComparison.Ordinal) || state.StartsWith("23", StringComparison.Ordinal));
 
     public async Task ImportAsync(IReadOnlyList<StoredPreference> preferences, CancellationToken ct)
     {

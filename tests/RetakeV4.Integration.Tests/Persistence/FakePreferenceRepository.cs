@@ -47,15 +47,24 @@ public sealed class FakePreferenceRepository : IPreferenceRepository
         return Stored.Where(s => s.Key.SteamId == steamId).ToList();
     }
 
-    public Task UpsertAsync(StoredPreference preference, CancellationToken ct)
+    // What the resilient store answers during an outage.
+    public volatile bool Unavailable;
+
+    public Exception? UpsertError { get; set; }
+
+    public Task<bool> UpsertAsync(StoredPreference preference, CancellationToken ct)
     {
+        if (Unavailable)
+        {
+            return Task.FromResult(false);
+        }
         ThrowIfFailing();
         if (FailUpsertFor?.Invoke(preference) == true)
         {
-            throw new InvalidOperationException("write refused");
+            throw UpsertError ?? new InvalidOperationException("write refused");
         }
         Upserts.Add(preference);
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task ImportAsync(IReadOnlyList<StoredPreference> preferences, CancellationToken ct)
