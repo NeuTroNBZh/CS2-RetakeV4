@@ -127,13 +127,7 @@ public sealed class MapVoteModule : IRetakeModule
         }
     }
 
-    private IEnumerable<string> SpawnMaps()
-    {
-        var directory = Path.Combine(Context.Plugin.ModuleDirectory, "spawns");
-        return Directory.Exists(directory)
-            ? Directory.GetFiles(directory, "*.json").Select(Path.GetFileNameWithoutExtension).OfType<string>().ToList()
-            : Array.Empty<string>();
-    }
+    private IEnumerable<string> SpawnMaps() => SpawnDirectories.Of(Context.Plugin.ModuleDirectory).Maps();
 
     private void ShowVote(CCSPlayerController? player)
     {

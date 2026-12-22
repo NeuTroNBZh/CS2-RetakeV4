@@ -2,27 +2,35 @@ using RetakeV4.Domain.Spawns;
 
 namespace RetakeV4.Modules.Spawns;
 
-public sealed record SpawnLoad(IReadOnlyList<SpawnPoint> Spawns, bool Found, bool IsLegacy, IReadOnlyList<string> Issues);
+public sealed record SpawnLoad(IReadOnlyList<SpawnPoint> Spawns, bool Found, bool IsLegacy, IReadOnlyList<string> Issues, bool IsCustom = true);
 
 public sealed class SpawnFileStore
 {
     private readonly string _directory;
+    private readonly string? _shippedDirectory;
 
-    public SpawnFileStore(string directory)
+    // shippedDirectory: read-only fallback for the maps that have no file in directory.
+    public SpawnFileStore(string directory, string? shippedDirectory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         _directory = directory;
+        _shippedDirectory = shippedDirectory;
     }
 
     public SpawnLoad Load(string map)
     {
         var path = PathFor(map);
+        var isCustom = File.Exists(path);
+        if (!isCustom && _shippedDirectory is not null)
+        {
+            path = Path.Combine(_shippedDirectory, map + ".json");
+        }
         if (!File.Exists(path))
         {
             return new SpawnLoad(Array.Empty<SpawnPoint>(), false, false, Array.Empty<string>());
         }
         var result = SpawnFileFormat.Parse(File.ReadAllText(path));
-        return new SpawnLoad(result.Spawns, true, result.IsLegacyFormat, result.Issues);
+        return new SpawnLoad(result.Spawns, true, result.IsLegacyFormat, result.Issues, isCustom);
     }
 
     // Written to a temp file then moved, so a failed write never truncates the spawn file. The previous version is kept as

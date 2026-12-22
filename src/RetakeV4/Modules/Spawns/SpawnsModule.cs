@@ -48,7 +48,8 @@ public sealed class SpawnsModule : IRetakeModule
     public void Load(ModuleContext context)
     {
         _context = context;
-        _catalog = new SpawnCatalog(new SpawnFileStore(Path.Combine(context.Plugin.ModuleDirectory, "spawns")), context.Logger);
+        var directories = SpawnDirectories.Of(context.Plugin.ModuleDirectory);
+        _catalog = new SpawnCatalog(new SpawnFileStore(directories.Custom, directories.Shipped), context.Logger);
         _editor = new SpawnEditor(context, _catalog);
         var hooks = context.Hooks;
         hooks.OnBus<MapStarted>(e =>
