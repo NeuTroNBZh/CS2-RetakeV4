@@ -192,7 +192,7 @@ Each module has its own file in `addons/counterstrikesharp/configs/plugins/Retak
 | `hud.json` | theme (colours, team colours), widgets, menu display | center panel |
 | `admin.json` | CS2-SimpleAdmin bridge | on |
 | `links.json` | community commands (`!discord` → one line, `!rules` → several lines) | — |
-| `announcements.json` | timed messages (optionally per map) and welcome message | off (empty lists) |
+| `announcements.json` | timed messages (optionally per map), welcome message and daily restart warnings | off (empty lists) |
 | `mapvote.json` | `TriggerRoundsBeforeEnd` (1–10), `VoteSeconds` (10–120), `ChangeDelaySeconds` (3–30), `RtvEnabled`, `RtvPercentage` (1–100), `RtvMinPlayers`, `RtvMinRounds`, `ExcludedMaps` | vote 3 rounds before the end, `!rtv` at 60 % |
 | `mapcleanup.json` | `OpenDoors`, `DoorOpenChancePercent` (0–100), `BreakWindows`, `BreakVents`, `MaxEntitiesPerRound` (1–4096), `FreezeEndCheck` | everything on, doors opened 100 % |
 | `remote.json` | console commands for remote tools (`css_retake_state`…) | on |
@@ -234,9 +234,13 @@ Everything below lives in `addons/counterstrikesharp/configs/plugins/RetakeV4/` 
   "IntervalSeconds": 420,
   "Messages": ["Join our Discord: !discord", "Type !guns to pick your weapons"],
   "MapMessages": { "de_mirage": ["Welcome to Mirage!"] },
-  "Welcome": "Welcome! Type !guns to pick your weapons."
+  "Welcome": "Welcome! Type !guns to pick your weapons.",
+  "RestartTimesUtc": ["05:00", "13:00"],
+  "RestartWarningMinutes": [10, 5, 1]
 }
 ```
+
+`RestartTimesUtc` lists the daily restarts scheduled at your host (`HH:mm`, in UTC): players are warned in the chat `RestartWarningMinutes` minutes before each one (1–60). The plugin only announces them, it does not restart the server. Leave the list empty to turn the warnings off.
 
 **Community commands** (`links.json`): `Message` for one line, `Lines` for several (shown with the help prefix).
 

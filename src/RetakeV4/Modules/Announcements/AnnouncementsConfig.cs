@@ -13,4 +13,9 @@ public sealed record AnnouncementsConfig : ModuleConfig
     public IReadOnlyDictionary<string, IReadOnlyList<string>> MapMessages { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
     public string Welcome { get; init; } = string.Empty;
+
+    // Daily restarts done by the host, "HH:mm" in UTC: players are warned, the plugin restarts nothing itself.
+    public IReadOnlyList<string> RestartTimesUtc { get; init; } = Array.Empty<string>();
+
+    public IReadOnlyList<int> RestartWarningMinutes { get; init; } = new[] { 10, 5, 1 };
 }
