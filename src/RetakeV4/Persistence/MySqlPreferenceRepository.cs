@@ -33,9 +33,9 @@ public sealed class MySqlPreferenceRepository : IPreferenceRepository
         INSERT INTO player_loadout (steam_id, team, round_type, primary_weapon, secondary_weapon, awp_opt_in, updated_at)
         VALUES (@steam_id, @team, @round_type, @primary, @secondary, @awp, UTC_TIMESTAMP(6))
         ON DUPLICATE KEY UPDATE
-            primary_weapon = VALUES(primary_weapon),
-            secondary_weapon = VALUES(secondary_weapon),
-            awp_opt_in = VALUES(awp_opt_in),
+            primary_weapon = IF(@set_primary, VALUES(primary_weapon), primary_weapon),
+            secondary_weapon = IF(@set_secondary, VALUES(secondary_weapon), secondary_weapon),
+            awp_opt_in = IF(@set_awp, VALUES(awp_opt_in), awp_opt_in),
             updated_at = VALUES(updated_at)
         """;
 
@@ -172,6 +172,9 @@ public sealed class MySqlPreferenceRepository : IPreferenceRepository
         command.Parameters.AddWithValue("@primary", (object?)preference.Preference.Primary ?? DBNull.Value);
         command.Parameters.AddWithValue("@secondary", (object?)preference.Preference.Secondary ?? DBNull.Value);
         command.Parameters.AddWithValue("@awp", preference.Preference.AwpOptIn);
+        command.Parameters.AddWithValue("@set_primary", preference.Fields.HasFlag(PreferenceFields.Primary));
+        command.Parameters.AddWithValue("@set_secondary", preference.Fields.HasFlag(PreferenceFields.Secondary));
+        command.Parameters.AddWithValue("@set_awp", preference.Fields.HasFlag(PreferenceFields.AwpOptIn));
         return command;
     }
 

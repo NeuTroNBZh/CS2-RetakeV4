@@ -33,9 +33,9 @@ public sealed class SqlitePreferenceRepository : IPreferenceRepository
         INSERT INTO player_loadout (steam_id, team, round_type, primary_weapon, secondary_weapon, awp_opt_in, updated_at)
         VALUES (@steam_id, @team, @round_type, @primary, @secondary, @awp, @updated_at)
         ON CONFLICT (steam_id, team, round_type) DO UPDATE SET
-            primary_weapon = excluded.primary_weapon,
-            secondary_weapon = excluded.secondary_weapon,
-            awp_opt_in = excluded.awp_opt_in,
+            primary_weapon = CASE WHEN @set_primary THEN excluded.primary_weapon ELSE primary_weapon END,
+            secondary_weapon = CASE WHEN @set_secondary THEN excluded.secondary_weapon ELSE secondary_weapon END,
+            awp_opt_in = CASE WHEN @set_awp THEN excluded.awp_opt_in ELSE awp_opt_in END,
             updated_at = excluded.updated_at
         """;
 
@@ -173,6 +173,9 @@ public sealed class SqlitePreferenceRepository : IPreferenceRepository
         command.Parameters.AddWithValue("@primary", (object?)preference.Preference.Primary ?? DBNull.Value);
         command.Parameters.AddWithValue("@secondary", (object?)preference.Preference.Secondary ?? DBNull.Value);
         command.Parameters.AddWithValue("@awp", preference.Preference.AwpOptIn ? 1 : 0);
+        command.Parameters.AddWithValue("@set_primary", preference.Fields.HasFlag(PreferenceFields.Primary));
+        command.Parameters.AddWithValue("@set_secondary", preference.Fields.HasFlag(PreferenceFields.Secondary));
+        command.Parameters.AddWithValue("@set_awp", preference.Fields.HasFlag(PreferenceFields.AwpOptIn));
         command.Parameters.AddWithValue("@updated_at", DateTimeOffset.UtcNow.ToString("O"));
         return command;
     }

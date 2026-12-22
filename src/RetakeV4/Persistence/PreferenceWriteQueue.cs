@@ -125,6 +125,7 @@ public sealed class PreferenceWriteQueue : IAsyncDisposable
 
     private sealed record Write(StoredPreference Preference, Action? Written)
     {
-        public Write ReplacedBy(Write newer) => new(newer.Preference, Written + newer.Written);
+        public Write ReplacedBy(Write newer) => new(
+            newer.Preference with { Fields = Preference.Fields | newer.Preference.Fields }, Written + newer.Written);
     }
 }

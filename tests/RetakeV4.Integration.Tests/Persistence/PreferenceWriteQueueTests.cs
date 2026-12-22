@@ -64,6 +64,20 @@ public class PreferenceWriteQueueTests
     }
 
     [Fact]
+    public async Task WaitingWritesOfTheSameKey_KeepEveryChangedField()
+    {
+        var repository = new FakePreferenceRepository { Unavailable = true };
+        var queue = new PreferenceWriteQueue(repository, new ListLogger(), TimeSpan.FromMilliseconds(10));
+        var key = new PreferenceKey(1, TeamSide.T, "Mid");
+        queue.Enqueue(new StoredPreference(key, new LoadoutPreference("weapon_ak47", null, false), PreferenceFields.Primary));
+        queue.Enqueue(new StoredPreference(key, new LoadoutPreference("weapon_ak47", "weapon_tec9", false), PreferenceFields.Secondary));
+        await Task.Delay(100);
+        repository.Unavailable = false;
+        await queue.DisposeAsync();
+        Assert.Equal(PreferenceFields.Primary | PreferenceFields.Secondary, Assert.Single(repository.Upserts).Fields);
+    }
+
+    [Fact]
     public async Task StoppingDuringAnOutage_ReportsTheLostWrites()
     {
         var logger = new ListLogger();
