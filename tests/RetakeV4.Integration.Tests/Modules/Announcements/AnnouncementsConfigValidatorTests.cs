@@ -57,4 +57,24 @@ public class AnnouncementsConfigValidatorTests
         Assert.Equal(new[] { "a", "b" }, Assert.Single(result.Config.MapMessages).Value);
         Assert.Single(result.Issues);
     }
+
+    [Fact]
+    public void RestartSettings_KeepOnlyValidValues()
+    {
+        var config = Defaults with { RestartTimesUtc = new[] { " 05:00", "25:00", null! }, RestartWarningMinutes = new[] { 10, 0, 61, 1 } };
+        var result = _validator.Validate(config, Defaults, "announcements.json");
+        Assert.Equal(new[] { "05:00" }, result.Config.RestartTimesUtc);
+        Assert.Equal(new[] { 10, 1 }, result.Config.RestartWarningMinutes);
+        Assert.Equal(4, result.Issues.Count);
+    }
+
+    [Fact]
+    public void RestartSettings_AreOffByDefault_AndNullIsTolerated()
+    {
+        Assert.Empty(Defaults.RestartTimesUtc);
+        var result = _validator.Validate(Defaults with { RestartTimesUtc = null!, RestartWarningMinutes = null! }, Defaults, "announcements.json");
+        Assert.Empty(result.Config.RestartTimesUtc);
+        Assert.Equal(new[] { 10, 5, 1 }, result.Config.RestartWarningMinutes);
+        Assert.Empty(result.Issues);
+    }
 }

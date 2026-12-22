@@ -1,4 +1,5 @@
 using RetakeV4.Configuration;
+using RetakeV4.Domain.Announcements;
 
 namespace RetakeV4.Modules.Announcements;
 
@@ -36,7 +37,47 @@ public sealed class AnnouncementsConfigValidator : IConfigValidator<Announcement
             welcome = string.Empty;
         }
         return new ValidationResult<AnnouncementsConfig>(
-            config with { IntervalSeconds = interval, Messages = messages, MapMessages = maps, Welcome = welcome }, issues);
+            config with
+            {
+                IntervalSeconds = interval,
+                Messages = messages,
+                MapMessages = maps,
+                Welcome = welcome,
+                RestartTimesUtc = KeepTimes(config.RestartTimesUtc, file, issues),
+                RestartWarningMinutes = KeepWarnings(config.RestartWarningMinutes, defaults, file, issues),
+            },
+            issues);
+    }
+
+    private static IReadOnlyList<string> KeepTimes(IReadOnlyList<string>? times, string file, List<ConfigIssue> issues)
+    {
+        var kept = new List<string>();
+        foreach (var time in times ?? Array.Empty<string>())
+        {
+            if (!RestartSchedule.TryParseTime(time, out _))
+            {
+                issues.Add(new ConfigIssue(file, nameof(AnnouncementsConfig.RestartTimesUtc), $"'{time}' is not a HH:mm time; ignored"));
+                continue;
+            }
+            kept.Add(time.Trim());
+        }
+        return kept;
+    }
+
+    private static IReadOnlyList<int> KeepWarnings(IReadOnlyList<int>? minutes, AnnouncementsConfig defaults, string file, List<ConfigIssue> issues)
+    {
+        var kept = new List<int>();
+        foreach (var value in minutes ?? defaults.RestartWarningMinutes)
+        {
+            if (value is < RestartSchedule.MinWarningMinutes or > RestartSchedule.MaxWarningMinutes)
+            {
+                issues.Add(new ConfigIssue(file, nameof(AnnouncementsConfig.RestartWarningMinutes),
+                    $"{value} must be between {RestartSchedule.MinWarningMinutes} and {RestartSchedule.MaxWarningMinutes}; ignored"));
+                continue;
+            }
+            kept.Add(value);
+        }
+        return kept;
     }
 
     private static IReadOnlyList<string> Keep(IReadOnlyList<string>? messages, string key, string file, List<ConfigIssue> issues)
