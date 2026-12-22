@@ -174,7 +174,8 @@ internal sealed class SpawnEditor
 
     public HookResult OnNoclipCommand(CCSPlayerController? player)
     {
-        if (player is not { IsValid: true } || !_state.IsEditing(player.Slot))
+        // Checked again: the slot of an editor who left can be taken by another player.
+        if (player is not { IsValid: true } || !_state.IsEditing(player.Slot) || !RetakePermissions.IsAdmin(player))
         {
             return HookResult.Continue;
         }

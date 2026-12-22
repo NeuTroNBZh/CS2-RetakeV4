@@ -8,6 +8,7 @@ using RetakeV4.Adapters;
 using RetakeV4.Configuration;
 using RetakeV4.Domain.Common;
 using RetakeV4.Domain.Events;
+using RetakeV4.Domain.Geometry;
 using RetakeV4.Domain.Plant;
 using RetakeV4.Domain.Rounds;
 using Timer = CounterStrikeSharp.API.Modules.Timers.Timer;
@@ -102,6 +103,9 @@ public sealed class PlantModule : IRetakeModule
 
     private void AutoPlant(PreparationContext? prepared)
     {
+        var planned = prepared?.Planter;
+        prepared = WithLivingPlanter(prepared);
+        var isReplacement = prepared?.Planter != planned;
         var playersOnTeams = PlayerQueries.Humans().Count(p => PlayerQueries.SideOf(p) is not null);
         var decision = PlantRules.Evaluate(false, playersOnTeams, prepared?.Planter, prepared?.Site);
         if (decision != AutoPlantDecision.Plant)
@@ -112,15 +116,33 @@ public sealed class PlantModule : IRetakeModule
         _lastSkip = null;
         var planter = Utilities.GetPlayerFromSlot(prepared!.Planter!.Value.Slot);
         var pawn = planter?.PlayerPawn.Value;
-        if (planter is not { IsValid: true } || pawn is not { IsValid: true } || pawn.AbsOrigin is null || pawn.TeamNum != (byte)CsTeam.Terrorist)
+        if (planter is not { IsValid: true } || pawn is not { IsValid: true, AbsOrigin: { } origin } || pawn.TeamNum != (byte)CsTeam.Terrorist)
         {
-            Context.Logger.LogWarning("Auto plant skipped: planter is no longer a valid living terrorist");
+            Context.Logger.LogWarning("Auto plant skipped: no valid living terrorist to plant the bomb");
             return;
         }
-        if (CreatePlantedBomb(pawn, prepared.Site!.Value))
+        // A replacement can be anywhere on the site: the bomb goes where the planned planter had spawned.
+        var position = isReplacement && prepared.PlantPosition is { } spawn ? spawn : new Vec3(origin.X, origin.Y, origin.Z);
+        if (CreatePlantedBomb(position, prepared.Site!.Value))
         {
             FireBombPlantedEvent(planter, prepared.Site.Value);
         }
+    }
+
+    private PreparationContext? WithLivingPlanter(PreparationContext? prepared)
+    {
+        var living = PlayerQueries.Humans()
+            .Where(p => PlayerQueries.SideOf(p) == TeamSide.T && p.PawnIsAlive)
+            .Select(p => new PlayerId(p.Slot))
+            .ToList();
+        var planter = PlantRules.ResolvePlanter(prepared?.Planter, living);
+        if (prepared is null || planter is null || planter == prepared.Planter)
+        {
+            return prepared;
+        }
+        Context.Logger.LogInformation("Planter {Planned} left or died before the round: {Planter} plants instead", prepared.Planter, planter);
+        _prepared = prepared with { Planter = planter };
+        return _prepared;
     }
 
     private void ReportAutoPlantSkipped(AutoPlantDecision decision, int playersOnTeams, PreparationContext? prepared)
@@ -141,7 +163,7 @@ public sealed class PlantModule : IRetakeModule
         Context.Logger.LogWarning("Auto plant skipped, no bomb this round: {Detail} (planter {Planter}, site {Site})", detail, prepared?.Planter, prepared?.Site);
     }
 
-    private bool CreatePlantedBomb(CCSPlayerPawn pawn, BombSite site)
+    private bool CreatePlantedBomb(Vec3 position, BombSite site)
     {
         var bomb = Utilities.CreateEntityByName<CPlantedC4>("planted_c4");
         if (bomb?.AbsOrigin is null)
@@ -149,9 +171,9 @@ public sealed class PlantModule : IRetakeModule
             Context.Logger.LogError("Auto plant failed: planted_c4 could not be created");
             return false;
         }
-        bomb.AbsOrigin.X = pawn.AbsOrigin!.X;
-        bomb.AbsOrigin.Y = pawn.AbsOrigin.Y;
-        bomb.AbsOrigin.Z = pawn.AbsOrigin.Z;
+        bomb.AbsOrigin.X = position.X;
+        bomb.AbsOrigin.Y = position.Y;
+        bomb.AbsOrigin.Z = position.Z;
         bomb.HasExploded = false;
         bomb.BombSite = (int)site;
         bomb.BombTicking = true;

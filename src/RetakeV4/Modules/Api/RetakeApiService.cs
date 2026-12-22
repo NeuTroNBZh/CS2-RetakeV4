@@ -61,7 +61,17 @@ internal sealed class RetakeApiService : IRetakeApi
 
     public void RequestScramble() => _bus.Publish(new ScrambleRequested(null));
 
-    public void OnPhase(RoundPhaseChanged e) => State = e.To switch
+    // The round tracker is reset without a phase change, and nothing is prepared before the first round.
+    public void OnMapStarted(RoundPhase phase)
+    {
+        State = Map(phase);
+        CurrentSite = null;
+        CurrentRoundType = null;
+    }
+
+    public void OnPhase(RoundPhaseChanged e) => State = Map(e.To);
+
+    private static RetakeState Map(RoundPhase phase) => phase switch
     {
         RoundPhase.Warmup => RetakeState.Warmup,
         RoundPhase.Preparing => RetakeState.Preparing,

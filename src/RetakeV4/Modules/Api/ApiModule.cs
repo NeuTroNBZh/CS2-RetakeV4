@@ -39,6 +39,7 @@ public sealed class ApiModule : IRetakeModule
         _service = service;
         RetakeApiHost.Publish(service);
         var hooks = context.Hooks;
+        hooks.OnBus<MapStarted>(_ => service.OnMapStarted(context.Rounds.State.Phase));
         hooks.OnBus<RoundPhaseChanged>(service.OnPhase);
         hooks.OnBus<RoundPrepared>(service.OnRoundPrepared);
         hooks.OnBus<BombPlanted>(service.OnBombPlanted);

@@ -1,4 +1,5 @@
 using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Modules.Utils;
 using RetakeV4.Adapters;
 using RetakeV4.Domain.Common;
 using RetakeV4.Domain.Events;
@@ -65,7 +66,8 @@ internal sealed class CenterHud
             Refresh(players, now);
             _nextRefresh = now + TimeSpan.FromMilliseconds(_config.CenterRefreshMs);
         }
-        foreach (var player in players)
+        // Nothing over the team selection screen (no team yet): the panel is drawn on a white background there.
+        foreach (var player in players.Where(p => (CsTeam)p.TeamNum != CsTeam.None))
         {
             if (_menu(player) is { } menu)
             {
