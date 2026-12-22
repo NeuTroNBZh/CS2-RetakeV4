@@ -33,11 +33,18 @@ public sealed class FakePreferenceRepository : IPreferenceRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<StoredPreference>> LoadAsync(ulong steamId, CancellationToken ct)
+    // Holds the loads until released, to have several of them running at once.
+    public TaskCompletionSource? LoadGate { get; set; }
+
+    public async Task<IReadOnlyList<StoredPreference>> LoadAsync(ulong steamId, CancellationToken ct)
     {
         LoadCalls++;
+        if (LoadGate is { } gate)
+        {
+            await gate.Task;
+        }
         ThrowIfFailing();
-        return Task.FromResult<IReadOnlyList<StoredPreference>>(Stored.Where(s => s.Key.SteamId == steamId).ToList());
+        return Stored.Where(s => s.Key.SteamId == steamId).ToList();
     }
 
     public Task UpsertAsync(StoredPreference preference, CancellationToken ct)

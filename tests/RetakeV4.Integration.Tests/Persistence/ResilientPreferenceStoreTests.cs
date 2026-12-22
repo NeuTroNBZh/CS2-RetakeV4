@@ -68,6 +68,20 @@ public class ResilientPreferenceStoreTests
     }
 
     [Fact]
+    public async Task FailuresOfTheSameIncident_ExtendTheBackoffOnce()
+    {
+        _inner.LoadGate = new TaskCompletionSource();
+        var store = Store();
+        var loads = Enumerable.Range(1, 10).Select(i => store.LoadAsync((ulong)i, CancellationToken.None)).ToList();
+        _inner.Fail = true;
+        _inner.LoadGate.SetResult();
+        await Task.WhenAll(loads);
+        Assert.Single(_logger.Entries);
+        _now = _now.AddSeconds(5);
+        Assert.True(store.IsAvailable);
+    }
+
+    [Fact]
     public async Task Import_PropagatesFailures()
     {
         _inner.Fail = true;

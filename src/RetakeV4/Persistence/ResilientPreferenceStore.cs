@@ -41,6 +41,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         {
             return;
         }
+        var startedAt = _clock();
         try
         {
             await EnsureInitializedAsync(ct).ConfigureAwait(false);
@@ -48,7 +49,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            MarkFailed(ex, "initialize");
+            MarkFailed(ex, "initialize", startedAt);
         }
     }
 
@@ -58,6 +59,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         {
             return Array.Empty<StoredPreference>();
         }
+        var startedAt = _clock();
         try
         {
             await EnsureInitializedAsync(ct).ConfigureAwait(false);
@@ -67,7 +69,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            MarkFailed(ex, "load");
+            MarkFailed(ex, "load", startedAt);
             return Array.Empty<StoredPreference>();
         }
     }
@@ -88,6 +90,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         {
             return null;
         }
+        var startedAt = _clock();
         try
         {
             await EnsureInitializedAsync(ct).ConfigureAwait(false);
@@ -97,7 +100,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            MarkFailed(ex, operation);
+            MarkFailed(ex, operation, startedAt);
             return null;
         }
     }
@@ -108,6 +111,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         {
             return;
         }
+        var startedAt = _clock();
         try
         {
             await EnsureInitializedAsync(ct).ConfigureAwait(false);
@@ -116,7 +120,7 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            MarkFailed(ex, "save");
+            MarkFailed(ex, "save", startedAt);
         }
     }
 
@@ -156,11 +160,16 @@ public sealed class ResilientPreferenceStore : IPreferenceRepository
         }
     }
 
-    private void MarkFailed(Exception ex, string operation)
+    // Operations already running when the outage began fail together: they are one incident and extend the backoff once.
+    private void MarkFailed(Exception ex, string operation, DateTimeOffset startedAt)
     {
         TimeSpan wait;
         lock (_gate)
         {
+            if (startedAt < _retryAt)
+            {
+                return;
+            }
             wait = _backoff;
             _retryAt = _clock() + wait;
             _backoff = TimeSpan.FromTicks(Math.Min(_backoff.Ticks * 2, MaxBackoff.Ticks));
