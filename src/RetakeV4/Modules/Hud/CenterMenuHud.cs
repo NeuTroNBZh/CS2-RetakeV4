@@ -25,6 +25,8 @@ internal sealed class CenterMenuHud
     private readonly Dictionary<int, ulong> _held = new();
     private readonly Dictionary<int, (HudText Text, DateTimeOffset Until)> _notices = new();
     private readonly HashSet<int> _frozen = new();
+    // The panel is sent every tick but only changes with the menu, the cursor or the notice.
+    private readonly Dictionary<int, (MenuNavigator Menu, int Cursor, HudText? Notice, string Html)> _drawn = new();
 
     public CenterMenuHud(HudConfig config, ITextService text, IEventBus bus, ILogger logger, Func<DateTimeOffset> clock)
     {
@@ -77,6 +79,7 @@ internal sealed class CenterMenuHud
         _cursor.Remove(slot);
         _held.Remove(slot);
         _notices.Remove(slot);
+        _drawn.Remove(slot);
     }
 
     public void CloseAll()
@@ -89,6 +92,7 @@ internal sealed class CenterMenuHud
         _cursor.Clear();
         _held.Clear();
         _notices.Clear();
+        _drawn.Clear();
     }
 
     // Every tick: CS2 sends no slot commands for the number keys and OnPlayerButtonsChanged does not fire on all servers,
@@ -129,14 +133,20 @@ internal sealed class CenterMenuHud
             return null;
         }
         var cursor = _cursor.GetValueOrDefault(player.Slot);
+        var shown = _notices.TryGetValue(player.Slot, out var last) && last.Until > _clock() ? last.Text : null;
+        if (_drawn.TryGetValue(player.Slot, out var drawn) && ReferenceEquals(drawn.Menu, navigator) && drawn.Cursor == cursor
+            && ReferenceEquals(drawn.Notice, shown))
+        {
+            return drawn.Html;
+        }
         var rows = navigator.AllLines()
             .Select((line, index) => new CenterMenuRow(MenuLineLabel.Format(_text, player, line, ChosenMark), index == cursor, TeamColor(line.Team)))
             .ToList();
-        var notice = _notices.TryGetValue(player.Slot, out var shown) && shown.Until > _clock()
-            ? HudTextFormatter.Format(_text, player, shown.Text)
-            : null;
-        return CenterMenuHtml.Format(HudTextFormatter.Format(_text, player, navigator.Current.Title), rows,
+        var notice = shown is null ? null : HudTextFormatter.Format(_text, player, shown);
+        var html = CenterMenuHtml.Format(HudTextFormatter.Format(_text, player, navigator.Current.Title), rows,
             _text.For(player, "hud.menu.hint_move"), _config.Theme.ToTheme(), notice, _config.Menu.CenterVisibleLines);
+        _drawn[player.Slot] = (navigator, cursor, shown, html);
+        return html;
     }
 
     public MenuNavigator? OpenNavigator(int slot) => _open.GetValueOrDefault(slot);

@@ -49,6 +49,23 @@ public class StatsWriteQueueTests
     }
 
     [Fact]
+    public async Task LongOutage_NeverGivesUpOnARound()
+    {
+        var repository = new FakeStatsRepository { RoundFailuresLeft = 8, RoundError = new UnreachableException() };
+        var queue = Queue(repository, new ListLogger(), maxAttempts: 3);
+        queue.Enqueue(new OpenMapCommand("de_mirage", Now));
+        queue.Enqueue(new WriteRoundCommand(Round(1)));
+        await queue.DisposeAsync();
+        Assert.Contains("Round 1 map 1", repository.Calls);
+        Assert.Equal(0, queue.Failed);
+    }
+
+    private sealed class UnreachableException : System.Data.Common.DbException
+    {
+        public override bool IsTransient => true;
+    }
+
+    [Fact]
     public async Task FailedWrite_IsRetried_UntilItSucceeds()
     {
         var repository = new FakeStatsRepository { RoundFailuresLeft = 2 };

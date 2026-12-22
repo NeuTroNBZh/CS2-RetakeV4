@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 
@@ -6,7 +7,7 @@ namespace RetakeV4.Persistence.Stats;
 // Single background writer. Bounded: when full, the oldest pending command is dropped. Telemetry yields first: it is skipped
 // (never queued) once half of the capacity is pending, so that it never pushes rounds out. Initialization (schema) is retried
 // with backoff until it succeeds or the queue stops; commands keep queuing meanwhile. A failed write is retried with
-// backoff and keeps its place; disposal drains for a while, then abandons what is left.
+// backoff and keeps its place, for as long as the database is unreachable; disposal drains for a while, then abandons what is left.
 public sealed class StatsWriteQueue : IAsyncDisposable
 {
     public const int PurgeBatchSize = 5000;
@@ -264,6 +265,7 @@ public sealed class StatsWriteQueue : IAsyncDisposable
     {
         var isReplay = command is WriteReplayCommand;
         var maxAttempts = isReplay ? Math.Min(ReplayMaxAttempts, _maxAttempts) : _maxAttempts;
+        var failures = 0;
         for (var attempt = 1; ; attempt++)
         {
             if (_stop.IsCancellationRequested)
@@ -283,7 +285,12 @@ public sealed class StatsWriteQueue : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                if (attempt >= maxAttempts)
+                // An unreachable database says nothing about the command: giving up would throw rounds away one by one.
+                if (isReplay || ex is not DbException { IsTransient: true })
+                {
+                    failures++;
+                }
+                if (failures >= maxAttempts)
                 {
                     Interlocked.Increment(ref _failedCommands);
                     if (isReplay)

@@ -16,6 +16,8 @@ internal sealed class FakeStatsRepository : IStatsRepository
 
     public int InitCalls { get; private set; }
 
+    public Exception? RoundError { get; set; }
+
     public int RoundFailuresLeft { get; set; }
 
     public bool ReplayAlwaysFails { get; set; }
@@ -83,7 +85,7 @@ internal sealed class FakeStatsRepository : IStatsRepository
             if (RoundFailuresLeft > 0)
             {
                 RoundFailuresLeft--;
-                throw new InvalidOperationException("database down");
+                throw RoundError ?? new InvalidOperationException("database down");
             }
         }
         Record($"Round {round.Record.Context.RoundNumber} map {mapId}");
