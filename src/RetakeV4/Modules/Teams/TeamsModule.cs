@@ -22,6 +22,7 @@ public sealed class TeamsModule : IRetakeModule
     private const int CounterTerroristArg = 3;
 
     private readonly IRandom _random = SystemRandom.Shared;
+    private readonly PlayerCooldown _refusals = new(TimeSpan.FromSeconds(5));
     private TeamsConfig _config = new();
     private ModuleContext? _context;
     private TeamState _state = TeamState.Empty;
@@ -124,7 +125,11 @@ public sealed class TeamsModule : IRetakeModule
                 }
                 break;
             case JoinOutcome.AlreadyPlaying when result.Side != requested:
-                Context.Text.ChatAlert(player, "teams.switch.refused");
+                // The team menu stays open after a refusal, so the same choice can be clicked many times.
+                if (_refusals.TryUse(new PlayerId(player.Slot), DateTimeOffset.UtcNow))
+                {
+                    Context.Text.ChatAlert(player, "teams.switch.refused");
+                }
                 break;
             case JoinOutcome.Queued:
             case JoinOutcome.AlreadyQueued:
@@ -222,25 +227,31 @@ public sealed class TeamsModule : IRetakeModule
         SetState(plan.State);
         foreach (var move in plan.Moves)
         {
-            var player = Utilities.GetPlayerFromSlot(move.Player.Slot);
-            if (player is null || !player.IsValid)
-            {
-                continue;
-            }
-            // A queued player is a spectator without a pawn: ChangeTeam puts them on the team for
-            // the next spawn, whereas SwitchTeam is meant for live players and may not apply.
-            if (move.Reason == MoveReason.EnteredFromQueue)
-            {
-                player.ChangeTeam(PlayerQueries.ToCsTeam(move.To));
-            }
-            else
-            {
-                player.SwitchTeam(PlayerQueries.ToCsTeam(move.To));
-            }
-            Context.Text.Chat(player, ReasonKey(move.Reason), move.To.ToString());
-            Context.Bus.Publish(new HudAlert(new PlayerId(player.Slot), HudText.Of(ReasonKey(move.Reason), move.To.ToString())));
+            // One player's error must not leave the others in the wrong team.
+            Context.Guard.Run(Name, "apply_move", () => ApplyMove(move));
         }
         NotifyQueue();
+    }
+
+    private void ApplyMove(TeamMove move)
+    {
+        var player = Utilities.GetPlayerFromSlot(move.Player.Slot);
+        if (player is null || !player.IsValid)
+        {
+            return;
+        }
+        // A queued player is a spectator without a pawn: ChangeTeam puts them on the team for
+        // the next spawn, whereas SwitchTeam is meant for live players and may not apply.
+        if (move.Reason == MoveReason.EnteredFromQueue)
+        {
+            player.ChangeTeam(PlayerQueries.ToCsTeam(move.To));
+        }
+        else
+        {
+            player.SwitchTeam(PlayerQueries.ToCsTeam(move.To));
+        }
+        Context.Text.Chat(player, ReasonKey(move.Reason), move.To.ToString());
+        Context.Bus.Publish(new HudAlert(new PlayerId(player.Slot), HudText.Of(ReasonKey(move.Reason), move.To.ToString())));
     }
 
     private void NotifyQueue()

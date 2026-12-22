@@ -127,13 +127,18 @@ public sealed class SpawnsModule : IRetakeModule
         _assignments = result.Assignments.ToImmutableDictionary(a => a.Player.Slot, a => a.Spawn);
         foreach (var player in humans.Where(p => _assignments.ContainsKey(p.Slot)))
         {
-            Teleport(player, _assignments[player.Slot]);
+            // One player's error must not leave the others on the default spawns.
+            Context.Guard.Run(Name, "place_player", () => Teleport(player, _assignments[player.Slot]));
         }
         if (result.Unplaced.Count > 0 && Catalog.Set.Spawns.Count > 0)
         {
             Context.Logger.LogWarning("{Count} player(s) kept the default spawn: not enough spawns on site {Site}", result.Unplaced.Count, site);
         }
-        return context with { Planter = result.Planter };
+        return context with
+        {
+            Planter = result.Planter,
+            PlantPosition = result.Planter is { } planter && _assignments.TryGetValue(planter.Slot, out var spawn) ? spawn.Position : null,
+        };
     }
 
     private void OnPlayerSpawn(EventPlayerSpawn e)

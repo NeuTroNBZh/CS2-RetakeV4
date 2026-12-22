@@ -255,9 +255,13 @@ public sealed class AllocationModule : IRetakeModule
         Context.Bus.Publish(new LoadoutsAssigned(context.RoundNumber, plan));
         foreach (var (controller, side) in players)
         {
-            LoadoutApplier.Apply(controller, plan[new PlayerId(controller.Slot)]);
-            LoadoutApplier.EnsureKnife(controller, side!.Value);
-            Context.Bus.Publish(new LoadoutApplied(new PlayerId(controller.Slot)));
+            // One player's error must not leave the others without weapons.
+            Context.Guard.Run(Name, "apply_loadout", () =>
+            {
+                LoadoutApplier.Apply(controller, plan[new PlayerId(controller.Slot)]);
+                LoadoutApplier.EnsureKnife(controller, side!.Value);
+                Context.Bus.Publish(new LoadoutApplied(new PlayerId(controller.Slot)));
+            });
         }
         CheckKnivesLater(players.Select(p => (p.Controller.Slot, p.Side!.Value)).ToList());
         if (_nativeBuy is not null)

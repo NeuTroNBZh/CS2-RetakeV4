@@ -37,6 +37,17 @@ public class RetakeApiServiceTests
     }
 
     [Fact]
+    public void MapStart_ForgetsThePreviousMap()
+    {
+        _api.OnPhase(new RoundPhaseChanged(RoundPhase.FreezeTime, RoundPhase.Live, 3));
+        _api.OnRoundPrepared(new RoundPrepared(new PreparationContext(3) { RoundType = "FullBuy", Site = DomainSite.B }));
+        _api.OnMapStarted(RoundPhase.Warmup);
+        Assert.Equal(RetakeState.Warmup, _api.State);
+        Assert.Null(_api.CurrentSite);
+        Assert.Null(_api.CurrentRoundType);
+    }
+
+    [Fact]
     public void FaultySubscriber_IsLoggedAndOthersStillRun()
     {
         var reached = false;
