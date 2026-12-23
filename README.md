@@ -16,6 +16,8 @@ Every round, the Terrorists defend a bomb that is already planted on a site and 
 
 It is a full rewrite of CS2RetakeV3: every feature is a module that can be turned off, everything is configured in JSON, and the game logic is covered by more than a thousand automated tests.
 
+> **New to Counter-Strike?** This is a server-side game mode in C# / .NET 10. The game rules live in `src/RetakeV4.Domain`, with no dependency on the game, so they can be unit tested; `src/RetakeV4` holds the adapters, one folder per module. GitHub Actions builds and tests the project.
+
 ## Highlights
 
 - **Fair rounds**: Pistol, Mid and Full-buy rounds, balanced T/CT ratio, team rotation on CT wins, scramble after a T win streak, VIP priority in the queue.
